@@ -16,7 +16,7 @@ create table public.profiles(
 
 create table public.students(
   id bigint generated always as identity (start with 1001) primary key,
-  legacy_id text unique,
+  legacy_id text unique not null default gen_random_uuid()::text,
   name text not null check (length(trim(name)) > 0),
   birth date, gender text, phone text, address text, guardian text, guardian_phone text,
   circle text not null, teacher text, level text, status text not null default 'منتظم',

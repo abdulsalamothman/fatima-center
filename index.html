@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://xyamezkogtcffigjqaxz.supabase.co; base-uri 'none'; form-action 'none'">
 <title>منظومة مركز تحفيظ فاطمة الزهراء الكحيلى</title>
 <style>
 :root{--green:#17483d;--green2:#246454;--bg:#f4f7f5;--line:#dce6e1;--ink:#1d2b26;--muted:#687970;--white:#fff}
@@ -29,318 +32,250 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:11px 8px;
 .hidden{display:none}.tag{display:inline-block;background:#e8f2ed;color:#27634f;padding:4px 8px;border-radius:20px;font-size:11px}
 footer{max-width:1180px;margin:16px auto 30px;padding:0 16px;color:var(--muted);font-size:12px;line-height:1.8}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}.row{grid-template-columns:1fr}header h1{font-size:19px}}
-.sync{display:inline-block;margin-top:12px;padding:7px 13px;border-radius:20px;background:#ffffff22;color:#fff;font-size:12px}
-.sync.ok{background:#d9f2e5;color:#17483d}.sync.warn{background:#fff0cc;color:#6c5418}.sync.bad{background:#ffe1dd;color:#8c2f26}
-.layout>*,.row>*,.stats>*,section{min-width:0}
-#github code{direction:ltr;unicode-bidi:embed;background:#edf3ef;padding:2px 6px;border-radius:5px}
-#github input{direction:ltr;text-align:left}#ghMsg{font-size:14px;line-height:1.8}
 @media(max-width:760px){input,select,textarea{font-size:16px}.tabs{flex-wrap:nowrap;overflow-x:auto}.tab{white-space:nowrap;flex:none}main{padding:0 10px}}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:13px}.who button{padding:7px 13px;font-size:12px}
+.login{max-width:430px;margin:30px auto}.err{color:#a23c32;font-size:14px;line-height:1.8}.ok{color:#286756;font-size:14px;line-height:1.8}
+.hidden{display:none!important}button:disabled{opacity:.55;cursor:default}button.link{background:none;padding:4px 0;text-align:right;text-decoration:underline}
+#toast{position:fixed;bottom:18px;right:50%;transform:translateX(50%);background:#17483d;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;max-width:92vw;z-index:9;line-height:1.7}#toast.bad{background:#8c2f26}
+dialog{border:0;border-radius:15px;padding:18px;width:min(680px,94vw);max-height:88vh;overflow:auto;color:inherit}dialog::backdrop{background:#0006}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:14px;margin:0 0 14px}dt{color:var(--muted)}dd{margin:0}
+.counts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}.one{grid-template-columns:1fr}h3{font-size:15px;color:var(--green);margin:16px 0 6px}
+:focus-visible{outline:3px solid #6fb79c;outline-offset:2px}
 </style>
 </head>
 <body>
 <header>
   <h1>مركز تحفيظ فاطمة الزهراء الكحيلى</h1>
   <p>منظومة إدارة الطلاب والحلقات ومتابعة الحفظ والمراجعة</p>
-  <button type="button" class="sync" id="syncState">غير مربوط بـ GitHub</button>
+  <div class="who hidden" id="who"><span id="whoName"></span><button type="button" id="refresh">تحديث</button><button type="button" id="logout">خروج</button></div>
 </header>
 <main>
-  <div class="notice" id="notice"></div>
+<section id="loginView" class="hidden"><div class="panel login">
+  <h2>تسجيل الدخول</h2>
+  <form id="loginForm"><div><label for="lUser">اسم المستخدم</label><input id="lUser" required dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"></div><div><label for="lPass">كلمة المرور</label><input id="lPass" type="password" required autocomplete="current-password"></div>
+  <div class="actions"><button class="primary" type="submit">دخول</button></div></form><p class="err" id="loginErr" role="alert"></p>
+  <p style="color:var(--muted);font-size:13px;line-height:1.8">إذا نسيت كلمة المرور فاطلب من مدير المركز تغييرها.</p>
+</div></section>
+<section id="setupView" class="hidden"><div class="panel login">
+  <h2>إنشاء حساب المدير</h2><p style="line-height:1.8;color:#586a61">هذا حسابك أنت، وله كل الصلاحيات. يعمل هذا الرابط مرة واحدة فقط.</p>
+  <form id="setupForm"><div><label for="aName">اسمك</label><input id="aName" required></div><div><label for="aUser">اسم المستخدم (إنجليزي أو أرقام)</label><input id="aUser" required pattern="[A-Za-z0-9_.\-]{3,30}" title="3 أحرف إنجليزية أو أرقام على الأقل، بدون مسافات" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="username"></div><div><label for="aPass">كلمة المرور (8 أحرف على الأقل)</label><input id="aPass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div><div><label for="aPass2">أعد كتابة كلمة المرور</label><input id="aPass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div>
+  <div class="actions"><button class="primary" type="submit">إنشاء الحساب والدخول</button></div></form><p class="err" id="setupErr" role="alert"></p>
+</div></section>
+<div id="loading" class="empty">جارٍ التحميل...</div>
+<div id="app" class="hidden">
+  <div class="notice adm hidden" id="localNotice"><b>توجد بيانات قديمة على هذا الجهاز.</b> <span id="localCount"></span> <button type="button" id="moveLocal">نقلها إلى المنظومة</button></div>
   <section class="stats">
     <div class="stat"><small>إجمالي الطلاب المسجلين</small><strong id="total">0</strong></div>
     <div class="stat"><small>الطلاب المنتظمون</small><strong id="active">0</strong></div>
-    <div class="stat"><small>الحلقات المسجلة</small><strong>4</strong></div>
+    <div class="stat"><small>الحاضرون اليوم</small><strong id="present">0</strong></div>
   </section>
   <nav class="tabs">
-    <button class="tab active" data-tab="students">الطلاب</button>
-    <button class="tab" data-tab="memorization">متابعة الحفظ</button>
-    <button class="tab" data-tab="attendance">الحضور والغياب</button><button class="tab" data-tab="levels">سجل المستويات</button>
-    <button class="tab" data-tab="backup">النسخ الاحتياطي</button>
-    <button class="tab" data-tab="github">الربط مع GitHub</button>
+    <button class="tab active" data-tab="students">الطلاب</button><button class="tab" data-tab="memorization">متابعة الحفظ</button><button class="tab" data-tab="attendance">الحضور والغياب</button><button class="tab" data-tab="levels">سجل المستويات</button><button class="tab adm" data-tab="users">المستخدمون</button><button class="tab" data-tab="account">حسابي</button>
   </nav>
 
-  <section id="students">
-    <div class="layout">
-      <div class="panel">
-        <h2>تسجيل طالب جديد</h2>
-        <form id="studentForm">
-          <input type="hidden" id="editId">
-          <label>اسم الطالب الرباعي *</label><input id="name" required placeholder="الاسم الكامل">
-          <div class="row">
-            <div><label>تاريخ الميلاد</label><input id="birth" type="date"></div>
-            <div><label>الجنس</label><select id="gender"><option>ذكر</option><option>أنثى</option></select></div>
-          </div>
-          <div class="row">
-            <div><label>هاتف الطالب (اختياري)</label><input id="phone" type="tel"></div>
-            <div><label>المنطقة</label><input id="address"></div>
-          </div>
-          <label>اسم ولي الأمر</label><input id="guardian">
-          <label>هاتف ولي الأمر</label><input id="guardianPhone" type="tel">
-          <div class="row">
-            <div><label>الحلقة</label><select id="circle"><option>الحلقة الأولى</option><option>الحلقة الثانية</option><option>الحلقة الثالثة</option><option>الحلقة الرابعة</option></select></div>
-            <div><label>اسم المحفظ</label><input id="teacher"></div>
-          </div>
-          <div class="row">
-            <div><label>المستوى</label><select id="level"><option>تمهيدي</option><option>جزء عمّ</option><option>جزء تبارك</option><option>حفظ عدة أجزاء</option><option>حافظ للقرآن كاملاً</option></select></div>
-            <div><label>حالة الطالب</label><select id="status"><option>منتظم</option><option>متوقف</option><option>منقول</option></select></div>
-          </div>
-          <label>مقدار الحفظ السابق</label><input id="previous" placeholder="مثال: سورة النبأ إلى الآية 20">
-          <label>ملاحظات</label><textarea id="notes"></textarea>
-          <div class="actions"><button class="primary" type="submit">حفظ بيانات الطالب</button><button type="reset" id="clearForm">تفريغ الحقول</button></div>
-        </form>
-      </div>
-      <div class="panel">
-        <h2>سجل الطلاب</h2>
-        <label>بحث بالاسم أو رقم الطالب</label><input id="search" placeholder="اكتب للبحث...">
-        <div class="tablewrap"><table><thead><tr><th>الرقم</th><th>اسم الطالب</th><th>الحلقة / المستوى</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="studentRows"></tbody></table></div>
-        <div id="noStudents" class="empty">لا يوجد طلاب مسجلون حتى الآن.</div>
-      </div>
-    </div>
-  </section>
+  <section id="students"><div class="layout" id="stLayout">
+    <div class="panel adm"><h2 id="stTitle">تسجيل طالب جديد</h2><form id="studentForm">
+      <div><label for="name">اسم الطالب الرباعي *</label><input id="name" required placeholder="الاسم الكامل"></div>
+      <div class="row"><div><label for="birth">تاريخ الميلاد</label><input id="birth" type="date"></div><div><label for="gender">الجنس</label><select id="gender" ><option>ذكر</option><option>أنثى</option></select></div></div>
+      <div class="row"><div><label for="phone">هاتف الطالب (اختياري)</label><input id="phone" type="tel"></div><div><label for="address">المنطقة</label><input id="address" ></div></div>
+      <div><label for="guardian">اسم ولي الأمر</label><input id="guardian" ></div><div><label for="guardian_phone">هاتف ولي الأمر</label><input id="guardian_phone" type="tel"></div>
+      <div class="row"><div><label for="circle">الحلقة</label><select id="circle" ><option>الحلقة الأولى</option><option>الحلقة الثانية</option><option>الحلقة الثالثة</option><option>الحلقة الرابعة</option></select></div><div><label for="teacher">اسم المحفظ</label><input id="teacher" ></div></div>
+      <div class="row"><div><label for="level">المستوى</label><select id="level" ><option>تمهيدي</option><option>القاعدة النورانية</option><option>جزء عمّ</option><option>جزء تبارك</option><option>حفظ عدة أجزاء</option><option>خمسة أجزاء</option><option>عشرة أجزاء</option><option>خمسة عشر جزءاً</option><option>عشرون جزءاً</option><option>حافظ للقرآن كاملاً</option><option>مراجعة وإتقان</option></select></div><div><label for="status">حالة الطالب</label><select id="status" ><option>منتظم</option><option>متوقف</option><option>منقول</option></select></div></div>
+      <div><label for="previous">مقدار الحفظ السابق</label><input id="previous" placeholder="مثال: سورة النبأ إلى الآية 20"></div><div><label for="notes">ملاحظات</label><textarea id="notes" ></textarea></div>
+      <div class="actions"><button class="primary" type="submit">حفظ بيانات الطالب</button><button type="reset">تفريغ الحقول</button></div></form></div>
+    <div class="panel"><h2>سجل الطلاب</h2><p style="font-size:13px;color:var(--muted);margin:0">اضغط على اسم الطالب لمتابعة حضوره وحفظه.</p><div><label for="search">بحث بالاسم أو رقم الطالب</label><input id="search" placeholder="اكتب للبحث..."></div>
+      <div class="tablewrap"><table><thead><tr><th>الرقم</th><th>اسم الطالب</th><th>الحلقة / المستوى</th><th>الحالة</th><th><span class="adm">إجراء</span></th></tr></thead><tbody id="studentRows"></tbody></table></div><div id="studentRowsEmpty" class="empty">لا يوجد طلاب.</div></div>
+  </div></section>
 
-  <section id="memorization" class="hidden">
-    <div class="panel">
-      <h2>تسجيل الحفظ والمراجعة</h2>
-      <form id="memorizationForm">
-        <label>الطالب</label><select id="memStudent" required></select>
-        <div class="row"><div><label>التاريخ</label><input id="memDate" type="date" required></div><div><label>السورة</label><input id="surah" required placeholder="اسم السورة"></div></div>
-        <div class="row"><div><label>من آية</label><input id="fromAyah" type="number" min="1"></div><div><label>إلى آية</label><input id="toAyah" type="number" min="1"></div></div>
-        <div class="row"><div><label>الحفظ الجديد</label><input id="newMem" placeholder="مثال: نصف صفحة"></div><div><label>المراجعة</label><input id="review" placeholder="مثال: صفحتان"></div></div>
-        <label>التقييم</label><select id="rating"><option>ممتاز</option><option>جيد جداً</option><option>جيد</option><option>يحتاج متابعة</option></select>
-        <label>ملاحظات المحفظ</label><textarea id="memNotes"></textarea>
-        <div class="actions"><button class="primary" type="submit">إضافة سجل الحفظ</button></div>
-      </form>
-      <h2 style="margin-top:24px">سجل التسميع</h2>
-      <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>السورة</th><th>الحفظ</th><th>المراجعة</th><th>التقييم</th></tr></thead><tbody id="memRows"></tbody></table></div>
-      <div id="noMem" class="empty">لا توجد سجلات حفظ بعد.</div>
-    </div>
-  </section>
+  <section id="memorization" class="hidden"><div class="panel">
+    <div class="wr"><h2>تسجيل الحفظ والمراجعة</h2><form id="memorizationForm"><div><label for="memStudent">الطالب</label><select id="memStudent" required></select></div>
+      <div class="row"><div><label for="memDate">التاريخ</label><input id="memDate" type="date" required></div><div><label for="surah">السورة</label><input id="surah" required placeholder="اسم السورة"></div></div>
+      <div class="row"><div><label for="fromAyah">من آية</label><input id="fromAyah" type="number" min="1"></div><div><label for="toAyah">إلى آية</label><input id="toAyah" type="number" min="1"></div></div>
+      <div class="row"><div><label for="newMem">الحفظ الجديد</label><input id="newMem" placeholder="مثال: نصف صفحة"></div><div><label for="review">المراجعة</label><input id="review" placeholder="مثال: صفحتان"></div></div>
+      <div><label for="rating">التقييم</label><select id="rating" ><option>ممتاز</option><option>جيد جداً</option><option>جيد</option><option>يحتاج متابعة</option></select></div><div><label for="memNotes">ملاحظات المحفظ</label><textarea id="memNotes" ></textarea></div>
+      <div class="actions"><button class="primary" type="submit">إضافة سجل الحفظ</button></div></form></div>
+    <h2 style="margin-top:24px">سجل التسميع</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>السورة</th><th>الحفظ</th><th>المراجعة</th><th>التقييم</th><th></th></tr></thead><tbody id="memRows"></tbody></table></div><div id="memRowsEmpty" class="empty">لا توجد سجلات حفظ بعد.</div>
+  </div></section>
 
-  <section id="attendance" class="hidden">
-    <div class="panel">
-      <h2>تسجيل الحضور والغياب</h2>
-      <form id="attendanceForm">
-        <label>الطالب</label><select id="attStudent" required></select>
-        <div class="row"><div><label>التاريخ</label><input id="attDate" type="date" required></div><div><label>الحالة</label><select id="attStatus"><option>حاضر</option><option>غائب</option><option>متأخر</option><option>بعذر</option></select></div></div>
-        <label>ملاحظات</label><input id="attNotes">
-        <div class="actions"><button class="primary" type="submit">تسجيل الحضور</button></div>
-      </form>
-      <h2 style="margin-top:24px">سجل الحضور</h2>
-      <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>الحالة</th><th>ملاحظات</th></tr></thead><tbody id="attRows"></tbody></table></div>
-      <div id="noAtt" class="empty">لا توجد سجلات حضور بعد.</div>
-    </div>
-  </section>
+  <section id="attendance" class="hidden"><div class="panel">
+    <div class="wr"><h2>تسجيل الحضور والغياب</h2><form id="attendanceForm"><div><label for="attStudent">الطالب</label><select id="attStudent" required></select></div>
+      <div class="row"><div><label for="attDate">التاريخ</label><input id="attDate" type="date" required></div><div><label for="attStatus">الحالة</label><select id="attStatus" ><option>حاضر</option><option>غائب</option><option>متأخر</option><option>بعذر</option></select></div></div><div><label for="attNotes">ملاحظات</label><input id="attNotes" ></div>
+      <div class="actions"><button class="primary" type="submit">تسجيل الحضور</button></div></form><p style="font-size:13px;color:var(--muted)">إذا سجلت الطالب مرتين في اليوم نفسه، يحل التسجيل الأخير محل السابق.</p></div>
+    <h2 style="margin-top:24px">سجل الحضور</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>الحالة</th><th>ملاحظات</th><th></th></tr></thead><tbody id="attRows"></tbody></table></div><div id="attRowsEmpty" class="empty">لا توجد سجلات حضور بعد.</div>
+  </div></section>
 
+  <section id="levels" class="hidden"><div class="panel">
+    <div class="wr"><h2>تسجيل مستوى جديد</h2><form id="levelForm"><div><label for="levelStudent">الطالب</label><select id="levelStudent" required></select></div>
+      <div class="row"><div><label for="levelDate">التاريخ</label><input id="levelDate" type="date" required></div><div><label for="levelName">المستوى</label><select id="levelName" ><option>تمهيدي</option><option>القاعدة النورانية</option><option>جزء عمّ</option><option>جزء تبارك</option><option>حفظ عدة أجزاء</option><option>خمسة أجزاء</option><option>عشرة أجزاء</option><option>خمسة عشر جزءاً</option><option>عشرون جزءاً</option><option>حافظ للقرآن كاملاً</option><option>مراجعة وإتقان</option></select></div></div><div><label for="levelNotes">ملاحظات أو نتيجة اختبار</label><textarea id="levelNotes" ></textarea></div>
+      <div class="actions"><button class="primary" type="submit">حفظ المستوى في السجل</button></div></form></div>
+    <h2 style="margin-top:24px">سجل تقدم الطلاب</h2><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>المستوى</th><th>الملاحظات</th><th></th></tr></thead><tbody id="levelRows"></tbody></table></div><div id="levelRowsEmpty" class="empty">لا توجد مستويات مسجلة بعد.</div>
+  </div></section>
 
-  <section id="levels" class="hidden">
-    <div class="panel">
-      <h2>السجل التاريخي لمستوى الطالب</h2>
-      <p style="line-height:1.8;color:#586a61">أضف مستوى الطالب مع تاريخ الوصول إليه. يحتفظ السجل بجميع المراحل السابقة حتى تتمكن الإدارة من متابعة تطوره عبر الزمن.</p>
-      <form id="levelForm">
-        <label>الطالب</label><select id="levelStudent" required></select>
-        <div class="row">
-          <div><label>التاريخ</label><input id="levelDate" type="date" required></div>
-          <div><label>المستوى</label><select id="levelName"><option>تمهيدي</option><option>القاعدة النورانية</option><option>جزء عمّ</option><option>جزء تبارك</option><option>خمسة أجزاء</option><option>عشرة أجزاء</option><option>خمسة عشر جزءاً</option><option>عشرون جزءاً</option><option>حفظ القرآن كاملاً</option><option>مراجعة وإتقان</option></select></div>
-        </div>
-        <label>ملاحظات أو نتيجة اختبار</label><textarea id="levelNotes"></textarea>
-        <div class="actions"><button class="primary" type="submit">حفظ المستوى في السجل</button></div>
-      </form>
-      <h2 style="margin-top:24px">سجل تقدم الطلاب</h2>
-      <label>تصفية حسب الطالب</label><select id="levelFilter"><option value="all">جميع الطلاب</option></select>
-      <div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الطالب</th><th>المستوى</th><th>الملاحظات</th></tr></thead><tbody id="levelRows"></tbody></table></div>
-      <div id="noLevels" class="empty">لا توجد مستويات مسجلة بعد.</div>
-    </div>
-  </section>
-  <section id="backup" class="hidden">
-    <div class="panel">
-      <h2>النسخ الاحتياطي واستعادة البيانات</h2>
-      <p style="line-height:1.9;color:#586a61">يمكنك تنزيل نسخة JSON من البيانات الموجودة في هذا المتصفح، ثم استعادتها لاحقاً على المتصفح نفسه أو جهاز آخر. الاستعادة تضيف سجلات النسخة وتُحدّث المطابق منها، ولا تحذف السجلات الأخرى. احتفظ بالنسخة في مكان آمن، ولا تشاركها مع غير المخولين.</p>
-      <div class="actions"><button class="primary" id="export">تنزيل نسخة احتياطية</button><label class="light" style="padding:11px 15px;border-radius:10px;cursor:pointer"><input type="file" id="importFile" accept=".json,application/json" style="display:none">استعادة نسخة احتياطية</label></div>
-      <p id="backupMsg" style="font-size:13px;color:#286756"></p>
-    </div>
-  </section>
+  <section id="users" class="hidden"><div class="layout">
+    <div class="panel"><h2 id="uTitle">إضافة مستخدم</h2><form id="userForm"><div><label for="uName">الاسم</label><input id="uName" required></div><div><label for="uUser">اسم المستخدم (إنجليزي أو أرقام)</label><input id="uUser" required pattern="[A-Za-z0-9_.\-]{3,30}" title="3 أحرف إنجليزية أو أرقام على الأقل، بدون مسافات" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off"></div>
+      <div id="uPassBox"><div><label for="uPass">كلمة المرور (8 أحرف على الأقل)</label><input id="uPass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div></div>
+      <div><label for="uRole">الصلاحية</label><select id="uRole" ><option value="teacher">محفظ — يسجل لحلقته فقط</option><option value="viewer">متابع — مشاهدة فقط</option><option value="admin">مدير — كل الصلاحيات</option></select></div><div id="uCircleBox"><div><label for="uCircle">الحلقة</label><select id="uCircle" ><option>الحلقة الأولى</option><option>الحلقة الثانية</option><option>الحلقة الثالثة</option><option>الحلقة الرابعة</option></select></div></div>
+      <div class="actions"><button class="primary" type="submit">حفظ المستخدم</button><button type="reset">إلغاء</button></div></form></div>
+    <div class="panel"><h2>المستخدمون</h2><div class="tablewrap"><table><thead><tr><th>الاسم</th><th>الصلاحية</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="userRows"></tbody></table></div><div id="userRowsEmpty" class="empty">لا يوجد مستخدمون.</div></div>
+  </div></section>
 
-  <section id="github" class="hidden">
-    <div class="panel">
-      <h2>الربط مع GitHub</h2>
-      <p style="line-height:1.9;color:#586a61">اربط كل هاتف مرة واحدة بالمستودع الخاص نفسه، فتظهر البيانات ذاتها على جميع الأجهزة. من يملك الرمز يستطيع قراءة جميع البيانات وتعديلها، فلا تعطه إلا للمخولين.</p>
-      <form id="ghForm" autocomplete="off">
-        <label for="ghOwner">اسم حساب GitHub</label><input id="ghOwner" required autocapitalize="none" spellcheck="false">
-        <label for="ghRepo">اسم مستودع البيانات (خاص Private)</label><input id="ghRepo" required value="fatima-center-data" autocapitalize="none" spellcheck="false">
-        <label for="ghToken">رمز الوصول (Token)</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_...">
-        <div class="actions"><button class="primary" type="submit" id="ghConnect">ربط ومزامنة</button><button type="button" id="ghSync">مزامنة الآن</button></div>
-      </form>
-      <p id="ghMsg" role="status"></p>
-      <div class="actions" id="ghOffActions"><button type="button" id="ghOff">فصل هذا الجهاز</button><button type="button" class="danger" id="ghWipe">فصل ومسح البيانات من هذا الجهاز</button></div>
-    </div>
-  </section>
+  <section id="account" class="hidden"><div class="panel"><h2>تغيير كلمة المرور</h2><form id="passForm"><div><label for="nPass">كلمة المرور الجديدة (8 أحرف على الأقل)</label><input id="nPass" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div><div><label for="nPass2">أعد كتابتها</label><input id="nPass2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div><div class="actions"><button class="primary" type="submit">تغيير كلمة المرور</button></div></form>
+    <div class="adm"><h2 style="margin-top:28px">النسخ الاحتياطي</h2><p style="line-height:1.9;color:#586a61">نزّل نسخة كل أسبوع واحفظها في مكان آمن. النسخة تحتوي على بيانات الطلاب وهواتفهم، فلا تشاركها.</p>
+    <div class="actions"><button type="button" class="primary" id="export">تنزيل نسخة احتياطية</button><button type="button" id="importBtn">استيراد نسخة</button><input type="file" id="importFile" accept=".json,application/json" class="hidden" aria-label="ملف النسخة"></div></div>
+  </div></section>
+</div>
 </main>
-<footer>الإصدار 0.2 — تُحفظ البيانات على الجهاز، وتُزامن مع مستودع GitHub خاص عند الربط.</footer>
+<dialog id="detail"></dialog><div id="toast" class="hidden" role="status"></div>
 <script>
-const $=id=>document.getElementById(id);
-const KEY='fatima_center_demo_v1';
-let db=JSON.parse(localStorage.getItem(KEY)||'{"students":[],"memorization":[],"attendance":[],"levelHistory":[]}');
-const LISTS=['students','memorization','attendance','levelHistory'];
-const pad=n=>String(n).padStart(2,'0');
-function todayStr(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-function uid(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)}
-function hash(s){let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33^c)>>>0;b=(b*31^c)>>>0}return a.toString(36)+b.toString(36)}
-// كل سجل يحمل معرفاً ثابتاً ووقت تعديل حتى يمكن دمج بيانات عدة أجهزة
-function normalize(d){
- const out={};
- for(const k of LISTS){const seen={};
-  out[k]=(Array.isArray(d&&d[k])?d[k]:[]).filter(x=>x&&typeof x==='object').map(x=>{
-   const y={...x};
-   if(k==='students'){y.id=Number(y.id);y.name=String(y.name??'')}
-   else{y.student=Number(y.student);if(!y.id){const h=hash(JSON.stringify(x));seen[h]=(seen[h]||0)+1;y.id='old-'+h+'-'+seen[h]}}
-   y.updatedAt=Number(y.updatedAt)||0;return y}).filter(y=>k!=='students'||Number.isFinite(y.id));
- }
- return out;
+const API='https://xyamezkogtcffigjqaxz.supabase.co',PUB='sb_publishable_iisQaFnUB-URdQbdETOR3w_TD3kRb1B',SK='fatima_center_session',LOCAL='fatima_center_demo_v1',DOMAIN='@fatima-center.invalid';
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val=id=>$(id).value.trim()||null,ROLE={admin:'مدير',teacher:'محفظ',viewer:'متابع'};
+const MSG={BAD_USERNAME:'اسم المستخدم يجب أن يكون 3 أحرف إنجليزية أو أرقام على الأقل، بدون مسافات.',BAD_PASSWORD:'كلمة المرور قصيرة. اكتب 8 أحرف على الأقل.',BAD_NAME:'اكتب الاسم.',USERNAME_TAKEN:'اسم المستخدم مستعمل. اختر اسماً آخر.',OWN_ACCOUNT:'لا يمكنك إيقاف حسابك أو تغيير صلاحيتك بنفسك.',NOT_ALLOWED:'ليست لديك صلاحية لهذا الإجراء.',BAD_CODE:'هذا الرابط غير صالح أو استُعمل من قبل.'};
+let ses=null,me=null,refreshing=null,toastT,editId=null,editUser=null;
+let D={students:[],mem:[],att:[],lev:[],users:[]};
+class E extends Error{constructor(m,s){super(m);this.status=s}}
+function store(s){ses=s;try{s?localStorage.setItem(SK,JSON.stringify(s)):localStorage.removeItem(SK)}catch(_){}}
+function toast(t,bad){$('toast').textContent=t;$('toast').className=bad?'bad':'';clearTimeout(toastT);toastT=setTimeout(()=>$('toast').className='hidden',bad?7000:3500)}
+async function http(path,o={},token){
+ let r;try{r=await fetch(API+path,{...o,cache:'no-store',headers:{apikey:PUB,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...o.headers}})}
+ catch(_){throw new E('لا يوجد اتصال بالإنترنت. لم يُحفظ شيء، فأعد المحاولة عند عودة الاتصال.',0)}
+ const t=await r.text();let b=null;try{b=t?JSON.parse(t):null}catch(_){}
+ if(r.ok)return b;
+ const m=(b&&(b.message||b.msg||b.error_description))||'',code=b&&(b.error_code||b.code);
+ throw Object.assign(new E(MSG[m]||(code==='42501'?MSG.NOT_ALLOWED:code==='invalid_credentials'?'اسم المستخدم أو كلمة المرور غير صحيحة.':code==='same_password'?'اختر كلمة مرور مختلفة عن الحالية.':r.status===429?'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.':'حدث خطأ ('+r.status+'). أعد المحاولة.'),r.status),{code});
 }
-function merge(a,b){
- const out={};
- for(const k of LISTS){const m=new Map();
-  for(const x of [...a[k],...b[k]]){const o=m.get(x.id);
-   if(!o||x.updatedAt>o.updatedAt||(x.updatedAt===o.updatedAt&&JSON.stringify(x)>JSON.stringify(o)))m.set(x.id,x)}
-  out[k]=[...m.values()].sort((x,y)=>k==='students'?x.id-y.id:String(x.date).localeCompare(String(y.date))||x.updatedAt-y.updatedAt||(String(x.id)<String(y.id)?-1:1));
- }
- return out;
+const keep=b=>store({a:b.access_token,r:b.refresh_token,e:Date.now()+b.expires_in*1000,u:b.user.id});
+async function token(force){
+ if(!ses)throw new E('انتهت الجلسة. سجّل الدخول من جديد.',401);
+ if(!force&&ses.e-Date.now()>60000)return ses.a;
+ refreshing=refreshing||http('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:ses.r})}).then(keep).catch(e=>{
+  if(e.status>=400&&e.status<500&&e.status!==429){signedOut('انتهت الجلسة. سجّل الدخول من جديد.')}throw e}).finally(()=>refreshing=null);
+ await refreshing;return ses.a;
 }
-db=normalize(db);
-$('memDate').value=todayStr();$('attDate').value=todayStr();$('studentForm').querySelector('#editId').value='';
-function store(){localStorage.setItem(KEY,JSON.stringify(db));render()}
-function save(){store();scheduleSync()}
-function setOptions(el,html){const v=el.value;el.innerHTML=html;if(v&&[...el.options].some(o=>o.value===v))el.value=v}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function studentName(id){return db.students.find(s=>s.id===id)?.name||'طالب غير معروف'}
-function render(){
- $('total').textContent=db.students.length;
- $('active').textContent=db.students.filter(s=>s.status==='منتظم').length;
- const q=$('search').value.trim().toLowerCase();
- const rows=db.students.filter(s=>s.name.toLowerCase().includes(q)||String(s.id).includes(q));
- $('studentRows').innerHTML=rows.map(s=>`<tr><td>${s.id}</td><td>${esc(s.name)}</td><td>${esc(s.circle)}<br><span class="tag">${esc(s.level)}</span></td><td>${esc(s.status)}</td><td><button class="light" onclick="editStudent(${s.id})">تعديل</button> <button class="danger" onclick="archiveStudent(${s.id})">أرشفة</button></td></tr>`).join('');
- $('noStudents').style.display=rows.length?'none':'block';
- const opts=db.students.map(s=>`<option value="${s.id}">${esc(s.name)} — ${s.id}</option>`).join('');
- ['memStudent','attStudent','levelStudent'].forEach(k=>setOptions($(k),opts));
- setOptions($('levelFilter'),'<option value="all">جميع الطلاب</option>'+opts);
- const lf=$('levelFilter').value,lv=db.levelHistory.filter(l=>lf==='all'||String(l.student)===lf);
- $('levelRows').innerHTML=lv.slice().reverse().map(l=>`<tr><td>${esc(l.date)}</td><td>${esc(studentName(l.student))}</td><td>${esc(l.level)}</td><td>${esc(l.notes)}</td></tr>`).join('');
- $('noLevels').style.display=lv.length?'none':'block';
- $('memRows').innerHTML=db.memorization.slice().reverse().map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(studentName(m.student))}</td><td>${esc(m.surah)}</td><td>${esc(m.newMem)}</td><td>${esc(m.review)}</td><td>${esc(m.rating)}</td></tr>`).join('');
- $('noMem').style.display=db.memorization.length?'none':'block';
- $('attRows').innerHTML=db.attendance.slice().reverse().map(a=>`<tr><td>${esc(a.date)}</td><td>${esc(studentName(a.student))}</td><td>${esc(a.status)}</td><td>${esc(a.notes)}</td></tr>`).join('');
- $('noAtt').style.display=db.attendance.length?'none':'block';
-}
-$('studentForm').addEventListener('submit',e=>{
- e.preventDefault();const id=$('editId').value?Number($('editId').value):Date.now();
- const old=db.students.find(s=>s.id===id)||{};
- const s={id,name:$('name').value.trim(),birth:$('birth').value,gender:$('gender').value,phone:$('phone').value,address:$('address').value,guardian:$('guardian').value,guardianPhone:$('guardianPhone').value,circle:$('circle').value,teacher:$('teacher').value,level:$('level').value,status:$('status').value,previous:$('previous').value,notes:$('notes').value,created:old.created||todayStr(),updatedAt:Date.now()};
- if(old.id)db.students=db.students.map(x=>x.id===id?s:x);else db.students.push(s);
- save();e.target.reset();$('editId').value='';alert('تم حفظ بيانات الطالب. الرقم التعريفي: '+id);
-});
-$('studentForm').addEventListener('reset',()=>{$('editId').value=''});
-window.editStudent=id=>{const s=db.students.find(x=>x.id===id);if(!s)return;['name','birth','gender','phone','address','guardian','guardianPhone','circle','teacher','level','status','previous','notes'].forEach(k=>$(k).value=s[k]||'');$('editId').value=id;document.querySelector('[data-tab="students"]').click();window.scrollTo({top:350,behavior:'smooth'})};
-window.archiveStudent=id=>{if(confirm('هل تريد أرشفة الطالب؟ سيبقى محفوظاً في سجلات الحفظ والحضور.')){db.students=db.students.map(s=>s.id===id?{...s,status:'متوقف',updatedAt:Date.now()}:s);save()}};
-$('search').addEventListener('input',render);
-$('memorizationForm').addEventListener('submit',e=>{e.preventDefault();db.memorization.push({id:uid(),updatedAt:Date.now(),student:Number($('memStudent').value),date:$('memDate').value,surah:$('surah').value,from:$('fromAyah').value,to:$('toAyah').value,newMem:$('newMem').value,review:$('review').value,rating:$('rating').value,notes:$('memNotes').value});save();e.target.reset();$('memDate').value=todayStr();alert('تم تسجيل متابعة الحفظ.')});
-
-$('levelDate').value=todayStr();
-$('levelFilter').addEventListener('change',render);
-$('levelForm').addEventListener('submit',e=>{
- e.preventDefault();
- if(!$('levelStudent').value){alert('سجّل طالباً أولاً.');return;}
- const student=Number($('levelStudent').value), level=$('levelName').value, date=$('levelDate').value;
- db.levelHistory.push({id:uid(),updatedAt:Date.now(),student,date,level,notes:$('levelNotes').value});
- const s=db.students.find(x=>x.id===student);if(s){s.level=level;s.updatedAt=Date.now()}
- save();e.target.reset();$('levelDate').value=todayStr();alert('تم تسجيل المستوى بتاريخ '+date);
-});
-$('attendanceForm').addEventListener('submit',e=>{e.preventDefault();db.attendance.push({id:uid(),updatedAt:Date.now(),student:Number($('attStudent').value),date:$('attDate').value,status:$('attStatus').value,notes:$('attNotes').value});save();e.target.reset();$('attDate').value=todayStr();alert('تم تسجيل الحضور.')});
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['students','memorization','attendance','levels','backup','github'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))}));
-$('export').onclick=()=>{const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-fatima-center.json';a.click();URL.revokeObjectURL(a.href);$('backupMsg').textContent='تم تجهيز ملف النسخة الاحتياطية.'};
-$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.students)||!Array.isArray(data.memorization)||!Array.isArray(data.attendance))throw Error();if(confirm('ستُضاف سجلات النسخة، ويُستبدل المطابق منها بما في النسخة. هل تريد المتابعة؟')){const n=normalize(data),at=Date.now();LISTS.forEach(k=>n[k].forEach(x=>x.updatedAt=at));db=merge(db,n);save();$('backupMsg').textContent='تمت استعادة البيانات.'}}catch(_){$('backupMsg').textContent='تعذر قراءة الملف. تأكد أنه نسخة احتياطية صحيحة.'}};
-
-/* ---------- المزامنة مع GitHub ---------- */
-const GH_KEY='fatima_center_github_v1',GH_FILE='data.json';
-let gh=null;try{gh=JSON.parse(localStorage.getItem(GH_KEY)||'null')}catch(_){}
-let syncing=null,again=false,timer=null;
-let pending=localStorage.getItem(GH_KEY+'_pending')==='1';
-function setPending(v){pending=v;if(v)localStorage.setItem(GH_KEY+'_pending','1');else localStorage.removeItem(GH_KEY+'_pending')}
-function state(cls,text){$('syncState').className='sync '+cls;$('syncState').textContent=text}
-function ghMsg(text,bad){$('ghMsg').textContent=text;$('ghMsg').style.color=bad?'#a23c32':'#286756'}
-function showLink(){
- $('notice').innerHTML=gh?'<b>مربوط بـ GitHub:</b> ما يُسجَّل هنا يظهر على الأجهزة المربوطة الأخرى خلال دقيقة تقريباً عند توفر الإنترنت.':'<b>هذا الجهاز غير مربوط:</b> البيانات محفوظة على هذا الجهاز فقط. افتح «الربط مع GitHub» لمشاركتها بين الهواتف.';
- $('ghOffActions').style.display=gh?'flex':'none';$('ghSync').style.display=gh?'':'none';
- $('ghToken').required=!gh;$('ghToken').placeholder=gh?'محفوظ على هذا الجهاز':'github_pat_...';
- if(gh){$('ghOwner').value=gh.owner;$('ghRepo').value=gh.repo}
- else{state('','غير مربوط بـ GitHub');const h=location.hostname;if(h.endsWith('.github.io')&&!$('ghOwner').value)$('ghOwner').value=h.slice(0,-10)}
-}
-class GhError extends Error{constructor(status,msg){super(msg);this.status=status}}
-async function api(c,path,opt={}){
- let r;
- try{r=await fetch('https://api.github.com/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+path,{...opt,cache:'no-store',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+c.token}})}
- catch(_){throw new GhError(0,'لا يوجد اتصال بالإنترنت. ستُرسل البيانات عند عودة الاتصال.')}
- if(r.ok)return r.json();
- throw new GhError(r.status,r.status===401?'الرمز غير صحيح أو انتهت صلاحيته. أنشئ رمزاً جديداً وأدخله هنا.':r.status===403||r.status===429?'رفض GitHub الطلب. تأكد أن للرمز صلاحية Contents: Read and write، أو انتظر قليلاً ثم أعد المحاولة.':r.status===404?'لم يُعثر على المستودع. تأكد من الاسم ومن أن الرمز مسموح له بهذا المستودع.':'حدث خطأ من GitHub ('+r.status+').');
-}
-function toB64(s){const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=32768)o+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(o)}
-function fromB64(s){return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)))}
-async function pull(c){
- let f;try{f=await api(c,'/contents/'+GH_FILE)}catch(e){if(e.status===404)return{sha:null,data:normalize({})};throw e}
- let content=f.content;
- if(f.encoding!=='base64')content=(await api(c,'/git/blobs/'+f.sha)).content; // ملف أكبر من 1MB
- let d;try{d=JSON.parse(fromB64(content));if(!Array.isArray(d.students))throw 0}catch(_){throw new GhError(-1,'ملف data.json في المستودع تالف. لم يُغيَّر شيء. استعد نسخة سابقة منه من سجل GitHub.')}
- return{sha:f.sha,data:normalize(d)};
-}
-async function checkRepo(c){
- const r=await api(c,'');
- if(!r.private)throw new GhError(-1,'هذا المستودع عام ويراه الجميع. اجعله خاصاً (Private) ثم أعد المحاولة، حمايةً لبيانات الطلاب.');
-}
-async function doSync(){
- const c=gh;
- await checkRepo(c);
- for(let n=0;n<5;n++){
-  const remote=await pull(c);
-  if(gh!==c)return;
-  const before=JSON.stringify(db);db=merge(db,remote.data);
-  const mine=JSON.stringify(db);
-  if(mine!==before)store();
-  if(mine===JSON.stringify(merge(remote.data,normalize({})))&&remote.sha){setPending(false);return}
-  try{
-   await api(c,'/contents/'+GH_FILE,{method:'PUT',body:JSON.stringify({message:'تحديث البيانات',content:toB64(JSON.stringify(db,null,1)),...(remote.sha?{sha:remote.sha}:{})})});
-   if(JSON.stringify(db)===mine){setPending(false);return}
-  }catch(e){if(e.status!==409&&e.status!==422)throw e;await new Promise(r=>setTimeout(r,300+Math.random()*900))} // جهاز آخر حفظ قبلنا: نعيد الدمج
- }
- throw new GhError(-1,'المستودع مشغول الآن. ستُعاد المحاولة تلقائياً.');
-}
-function sync(){
- if(!gh)return Promise.resolve(false);
- if(syncing){again=true;return syncing}
- clearTimeout(timer);state('','جارٍ المزامنة...');
- const c=gh;
- syncing=doSync().then(()=>{if(gh!==c)return false;const d=new Date();state('ok','تمت المزامنة '+pad(d.getHours())+':'+pad(d.getMinutes()));ghMsg('الجهاز مربوط والبيانات محدّثة.');return true},
-  e=>{if(gh!==c)return false;state(e.status===0?'warn':'bad',(e.status===0?'لا يوجد إنترنت':'تعذرت المزامنة')+(pending?' — توجد بيانات لم تُرسل':''));ghMsg(e instanceof GhError?e.message:'حدث خطأ غير متوقع أثناء المزامنة.',true);return false})
-  .finally(()=>{syncing=null;if(again){again=false;if(gh)sync()}});
- return syncing;
-}
-function scheduleSync(){if(!gh)return;setPending(true);state('warn','بانتظار الإرسال...');clearTimeout(timer);timer=setTimeout(sync,1200)}
-$('ghForm').addEventListener('submit',async e=>{
- e.preventDefault();
- const c={owner:$('ghOwner').value.trim(),repo:$('ghRepo').value.trim(),token:$('ghToken').value.trim()||(gh?gh.token:'')};
- $('ghConnect').disabled=true;ghMsg('جارٍ التحقق...');
+async function api(path,o){try{return await http(path,o,await token())}catch(e){if(e.status!==401||!ses)throw e;return http(path,o,await token(true))}}
+const get=q=>api('/rest/v1/'+q),rpc=(n,b)=>api('/rest/v1/rpc/'+n,{method:'POST',body:JSON.stringify(b)});
+const add=(t,b)=>api('/rest/v1/'+t,{method:'POST',body:JSON.stringify(b)});
+async function all(q){let o=[],p;do{p=await get(q+'&limit=1000&offset='+o.length);o=o.concat(p)}while(p.length===1000);return o}
+async function login(u,p){keep(await http('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:u.trim().toLowerCase()+DOMAIN,password:p})}))}
+function view(v){['loginView','setupView','loading','app'].forEach(x=>$(x).classList.toggle('hidden',x!==v));$('who').classList.toggle('hidden',v!=='app')}
+function signedOut(msg){store(null);me=null;D={students:[],mem:[],att:[],lev:[],users:[]};render();if($('detail').open)$('detail').close();$('detail').innerHTML='';view('loginView');$('loginErr').textContent=msg||''}
+async function start(){
+ view('loading');
  try{
-  await checkRepo(c);await pull(c);
-  if(syncing)await syncing;
-  gh=c;localStorage.setItem(GH_KEY,JSON.stringify(gh));$('ghToken').value='';setPending(true);showLink();await sync();
- }catch(x){ghMsg(x instanceof GhError?x.message:'تعذر الربط. حاول مرة أخرى.',true)}
- $('ghConnect').disabled=false;
-});
-$('ghSync').onclick=()=>sync();
-function disconnect(){gh=null;clearTimeout(timer);localStorage.removeItem(GH_KEY);setPending(false);showLink()}
-$('ghOff').onclick=()=>{if(confirm('سيتوقف هذا الجهاز عن المزامنة وتبقى البيانات محفوظة عليه. هل تريد المتابعة؟')){disconnect();ghMsg('تم فصل الجهاز.')}};
-$('ghWipe').onclick=()=>{if(confirm((pending?'تنبيه: توجد بيانات لم تُرسل إلى GitHub بعد وستُفقد نهائياً.\n':'')+'سيُحذف الرمز وجميع البيانات من هذا الجهاز فقط، وتبقى البيانات في GitHub. هل تريد المتابعة؟')){disconnect();db=normalize({});localStorage.removeItem(KEY);render();ghMsg('تم فصل الجهاز ومسح بياناته.')}};
-$('syncState').onclick=()=>{document.querySelector('[data-tab="github"]').click();sync()};
-window.addEventListener('online',()=>sync());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
-setInterval(()=>{if(document.visibilityState==='visible')sync()},45000);
-render();showLink();sync();
+  me=(await get('profiles?select=*&id=eq.'+ses.u))[0];
+  if(!me||!me.active){signedOut('هذا الحساب موقوف. تواصل مع مدير المركز.');return}
+  const adm=me.role==='admin';
+  document.querySelectorAll('.adm').forEach(x=>x.classList.toggle('hidden',!adm));
+  document.querySelectorAll('.wr').forEach(x=>x.classList.toggle('hidden',me.role==='viewer'));
+  $('stLayout').classList.toggle('one',!adm);
+  $('whoName').textContent=me.full_name+' — '+ROLE[me.role]+(me.circle?' ('+me.circle+')':'');
+  ['memDate','attDate','levelDate'].forEach(x=>$(x).value=today());
+  localNotice();await load();tab('students');view('app');
+ }catch(e){if(ses){view('loginView');$('loginErr').textContent=e.message}}
+}
+async function load(){
+ const L='&order=date.desc,id.desc&limit=300';
+ const [s,m,a,l,u,p]=await Promise.all([all('students?select=*&order=id'),get('memorization?select=*'+L),get('attendance?select=*'+L),get('level_history?select=*'+L),me.role==='admin'?get('profiles?select=*&order=created_at'):[],all('attendance?select=student_id&order=id&status=in.(حاضر,متأخر)&date=eq.'+today())]);
+ if(!me)return;D={students:s,mem:m,att:a,lev:l,users:u,present:p.length};render();
+}
+function setOptions(el,html){const v=el.value;el.innerHTML=html;if(v&&[...el.options].some(o=>o.value===v))el.value=v}
+function fill(id,rows){$(id).innerHTML=rows.join('');$(id+'Empty').classList.toggle('hidden',rows.length>0)}
+function render(){
+ const adm=me&&me.role==='admin',wr=me&&me.role!=='viewer',names=new Map(D.students.map(s=>[s.id,s.name]));
+ const nm=id=>`<button class="link" data-act="open" data-id="${id}">${esc(names.get(id)||'—')}</button>`;
+ const del=(t,id)=>`<td>${wr?`<button class="danger" data-act="del" data-t="${t}" data-id="${id}">حذف</button>`:''}</td>`;
+ $('total').textContent=D.students.length;$('active').textContent=D.students.filter(s=>s.status==='منتظم').length;$('present').textContent=D.present||0;
+ const q=$('search').value.trim().toLowerCase();
+ fill('studentRows',D.students.filter(s=>s.name.toLowerCase().includes(q)||String(s.id).includes(q)).map(s=>`<tr><td>${s.id}</td><td>${nm(s.id)}</td><td>${esc(s.circle)}<br><span class="tag">${esc(s.level||'—')}</span></td><td>${esc(s.status)}</td><td>${adm?`<button class="light" data-act="edit" data-id="${s.id}">تعديل</button>`:''}</td></tr>`));
+ const opts=D.students.filter(s=>s.status==='منتظم').map(s=>`<option value="${s.id}">${esc(s.name)} — ${s.id}</option>`).join('');
+ ['memStudent','attStudent','levelStudent'].forEach(k=>setOptions($(k),opts));
+ fill('memRows',D.mem.map(m=>`<tr><td>${esc(m.date)}</td><td>${nm(m.student_id)}</td><td>${esc(m.surah)}${ayah(m)}</td><td>${esc(m.new_mem)}</td><td>${esc(m.review)}</td><td>${esc(m.rating)}</td>${del('memorization',m.id)}</tr>`));
+ fill('attRows',D.att.map(a=>`<tr><td>${esc(a.date)}</td><td>${nm(a.student_id)}</td><td>${esc(a.status)}</td><td>${esc(a.notes)}</td>${del('attendance',a.id)}</tr>`));
+ fill('levelRows',D.lev.map(l=>`<tr><td>${esc(l.date)}</td><td>${nm(l.student_id)}</td><td>${esc(l.level)}</td><td>${esc(l.notes)}</td>${del('level_history',l.id)}</tr>`));
+ fill('userRows',D.users.map(u=>`<tr><td>${esc(u.full_name)}<br><span class="tag" dir="ltr">${esc(u.username)}</span></td><td>${ROLE[u.role]}${u.circle?'<br>'+esc(u.circle):''}</td><td>${u.active?'يعمل':'موقوف'}</td><td><button class="light" data-act="uedit" data-id="${u.id}">تعديل</button>${me&&u.id!==me.id?` <button class="light" data-act="upass" data-id="${u.id}">كلمة المرور</button> <button class="danger" data-act="uactive" data-id="${u.id}">${u.active?'إيقاف':'تفعيل'}</button>`:''}</td></tr>`));
+}
+const ayah=m=>m.from_ayah||m.to_ayah?` (${m.from_ayah||'؟'}–${m.to_ayah||'؟'})`:'';
+async function detail(id){
+ const s=D.students.find(x=>x.id===id);if(!s)return;
+ const [m,a,l]=await Promise.all([get('memorization?select=*&order=date.desc,id.desc&limit=20&student_id=eq.'+id),all('attendance?select=*&order=date.desc,id.desc&student_id=eq.'+id),get('level_history?select=*&order=date.desc,id.desc&limit=50&student_id=eq.'+id)]);
+ const c={};a.forEach(x=>c[x.status]=(c[x.status]||0)+1);
+ const info=[['الرقم',s.id],['الحلقة',s.circle],['المحفظ',s.teacher],['المستوى',s.level],['الحالة',s.status],['الحفظ السابق',s.previous],['تاريخ الميلاد',s.birth],['هاتف الطالب',s.phone],['ولي الأمر',s.guardian],['هاتف ولي الأمر',s.guardian_phone],['المنطقة',s.address],['ملاحظات',s.notes]].filter(x=>x[1]);
+ const tb=(h,r,e)=>r.length?`<div class="tablewrap"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.join('')}</tbody></table></div>`:`<p style="color:var(--muted);font-size:14px">${e}</p>`;
+ $('detail').innerHTML=`<h2>${esc(s.name)}</h2><dl>${info.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><h3>الحضور (كل السجلات)</h3><div class="counts">${Object.entries(c).map(x=>`<span class="tag">${esc(x[0])}: ${x[1]}</span>`).join('')}</div>`
+ +tb(['التاريخ','الحالة','ملاحظات'],a.slice(0,10).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.status)}</td><td>${esc(x.notes)}</td></tr>`),'لا يوجد حضور مسجل.')
+ +'<h3>آخر التسميع</h3>'+tb(['التاريخ','السورة','الحفظ','المراجعة','التقييم','ملاحظات'],m.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.surah)}${ayah(x)}</td><td>${esc(x.new_mem)}</td><td>${esc(x.review)}</td><td>${esc(x.rating)}</td><td>${esc(x.notes)}</td></tr>`),'لا يوجد تسميع مسجل.')
+ +'<h3>المستويات</h3>'+tb(['التاريخ','المستوى','ملاحظات'],l.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.level)}</td><td>${esc(x.notes)}</td></tr>`),'لا توجد مستويات مسجلة.')
+ +'<div class="actions"><button type="button" data-act="close">إغلاق</button></div>';
+ $('detail').showModal();
+}
+function tab(n){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===n));['students','memorization','attendance','levels','users','account'].forEach(i=>$(i).classList.toggle('hidden',i!==n))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+// كل نموذج: يُعطَّل الزر أثناء الحفظ ولا تُمسح الحقول إلا بعد النجاح
+function form(id,fn,err){$(id).addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');if(b.disabled)return;b.disabled=true;if(err)$(err).textContent='';
+ try{const m=await fn();if(m){e.target.reset();toast(m);load().catch(x=>toast(x.message,true))}}catch(x){err?$(err).textContent=x.message:toast(x.message,true)}finally{b.disabled=false}})}
+function dates(id,k){$(id).addEventListener('reset',()=>setTimeout(()=>$(k).value=today()))}
+dates('memorizationForm','memDate');dates('attendanceForm','attDate');dates('levelForm','levelDate');
+form('loginForm',async()=>{await login($('lUser').value,$('lPass').value);$('loginForm').reset();await start()},'loginErr');
+form('setupForm',async()=>{
+ if($('aPass').value!==$('aPass2').value)throw new E('كلمتا المرور غير متطابقتين.');
+ const u=$('aUser').value,p=$('aPass').value;
+ await http('/rest/v1/rpc/first_admin',{method:'POST',body:JSON.stringify({p_code:setup,p_username:u,p_name:$('aName').value,p_password:p})});
+ history.replaceState(null,'',location.pathname);$('setupForm').reset();view('loginView');
+ try{await login(u,p)}catch(e){$('loginErr').textContent='أُنشئ الحساب، لكن تعذر الدخول: '+e.message;return}
+ await start()},'setupErr');
+const SF=['name','birth','gender','phone','address','guardian','guardian_phone','circle','teacher','level','status','previous','notes'];
+form('studentForm',async()=>{const b={};SF.forEach(k=>b[k]=val(k));
+ if(!b.name)throw new E('اكتب اسم الطالب.');
+ if(editId){const r=await api('/rest/v1/students?id=eq.'+editId,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(b)});if(!r.length)throw new E(MSG.NOT_ALLOWED);return'تم تعديل بيانات الطالب.'}
+ await add('students',b);return'تم تسجيل الطالب.'});
+$('studentForm').addEventListener('reset',()=>{editId=null;$('stTitle').textContent='تسجيل طالب جديد'});
+form('memorizationForm',async()=>{await add('memorization',{student_id:+$('memStudent').value,date:val('memDate'),surah:val('surah')||'',from_ayah:val('fromAyah'),to_ayah:val('toAyah'),new_mem:val('newMem'),review:val('review'),rating:val('rating'),notes:val('memNotes')});return'تم تسجيل الحفظ.'});
+form('attendanceForm',async()=>{await api('/rest/v1/attendance?on_conflict=student_id,date',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({student_id:+$('attStudent').value,date:val('attDate'),status:val('attStatus'),notes:val('attNotes'),created_by:me.id})});return'تم تسجيل الحضور.'});
+form('levelForm',async()=>{await add('level_history',{student_id:+$('levelStudent').value,date:val('levelDate'),level:val('levelName'),notes:val('levelNotes')});return'تم تسجيل المستوى.'});
+function userMode(u){editUser=u;$('uTitle').textContent=u?'تعديل مستخدم':'إضافة مستخدم';$('uUser').disabled=!!u;$('uPassBox').classList.toggle('hidden',!!u);$('uPass').disabled=!!u;$('uCircleBox').classList.toggle('hidden',$('uRole').value!=='teacher')}
+$('uRole').onchange=()=>$('uCircleBox').classList.toggle('hidden',$('uRole').value!=='teacher');
+$('userForm').addEventListener('reset',()=>setTimeout(()=>userMode(null)));
+form('userForm',async()=>{const role=$('uRole').value,c=role==='teacher'?$('uCircle').value:null;
+ if(editUser){await rpc('admin_update_user',{p_id:editUser.id,p_name:$('uName').value,p_role:role,p_circle:c,p_active:editUser.active});return'تم تعديل المستخدم.'}
+ await rpc('admin_create_user',{p_username:$('uUser').value,p_name:$('uName').value,p_password:$('uPass').value,p_role:role,p_circle:c});return'تمت إضافة المستخدم. أعطه الرابط واسم المستخدم وكلمة المرور.'});
+form('passForm',async()=>{if($('nPass').value!==$('nPass2').value)throw new E('كلمتا المرور غير متطابقتين.');
+ if(passFor){const id=passFor.id;await rpc('admin_set_password',{p_id:id,p_password:$('nPass').value})}else await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:$('nPass').value})});return'تم تغيير كلمة المرور.'});
+let passFor=null;const passTitle=$('passForm').previousElementSibling;
+function passMode(u){passFor=u;passTitle.textContent=u?'كلمة مرور جديدة لـ '+u.full_name:'تغيير كلمة المرور'}
+$('passForm').addEventListener('reset',()=>passMode(null));
+document.querySelector('[data-tab=account]').addEventListener('click',()=>{$('passForm').reset()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const{act,id,t}=b.dataset;b.disabled=true;
+ try{
+  if(act==='close')$('detail').close();
+  if(act==='open')await detail(+id);
+  if(act==='edit'){const s=D.students.find(x=>x.id===+id);SF.forEach(k=>{const el=$(k);if(el.tagName==='SELECT'&&s[k]&&![...el.options].some(o=>o.value===s[k]))el.add(new Option(s[k]));el.value=s[k]??(el.tagName==='SELECT'?el.options[0].value:'')});editId=+id;$('stTitle').textContent='تعديل: '+s.name;$('stTitle').scrollIntoView({behavior:'smooth'})}
+  if(act==='del'&&confirm('هل تريد حذف هذا السجل نهائياً؟')){await api('/rest/v1/'+t+'?id=eq.'+id,{method:'DELETE'});toast('تم حذف السجل.');await load()}
+  const u=D.users.find(x=>x.id===id);
+  if(act==='uedit'){$('uName').value=u.full_name;$('uUser').value=u.username;$('uRole').value=u.role;if(u.circle)$('uCircle').value=u.circle;userMode(u);$('uTitle').scrollIntoView({behavior:'smooth'})}
+  if(act==='upass'){tab('account');$('passForm').reset();passMode(u);$('nPass').focus()}
+  if(act==='uactive'&&confirm(u.active?'سيتوقف دخول '+u.full_name+' فوراً. هل تريد المتابعة؟':'هل تريد تفعيل حساب '+u.full_name+'؟')){await rpc('admin_update_user',{p_id:u.id,p_name:u.full_name,p_role:u.role,p_circle:u.circle,p_active:!u.active});await load()}
+ }catch(x){toast(x.message,true)}finally{b.disabled=false}});
+$('search').oninput=render;
+$('refresh').onclick=async()=>{try{await load();toast('تم التحديث.')}catch(e){toast(e.message,true)}};
+$('logout').onclick=async()=>{const s=ses;signedOut('');if(s)http('/auth/v1/logout?scope=local',{method:'POST'},s.a).catch(()=>{})};
+function localData(){try{const d=JSON.parse(localStorage.getItem(LOCAL));return d&&Array.isArray(d.students)&&d.students.length?d:null}catch(_){return null}}
+function localNotice(){const d=localData();$('localNotice').classList.toggle('hidden',!d||me.role!=='admin');if(d)$('localCount').textContent='عدد الطلاب فيها: '+d.students.length+'.'}
+$('moveLocal').onclick=async()=>{const d=localData();if(!d||!confirm('ستُنقل البيانات إلى المنظومة ثم تُحذف النسخة القديمة من هذا الجهاز. هل تريد المتابعة؟'))return;
+ try{const n=await rpc('admin_import',{d});localStorage.removeItem(LOCAL);localNotice();toast('تم نقل '+n+' من الطلاب.');await load()}catch(e){toast(e.message,true)}};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;
+ try{d=JSON.parse(await f.text());if(!Array.isArray(d.students))throw 0}catch(_){toast('تعذر قراءة الملف. تأكد أنه نسخة احتياطية صحيحة.',true);return}
+ try{const n=await rpc('admin_import',{d});toast('أُضيف '+n+' من الطلاب. الطلاب الموجودون سابقاً لم يتغيروا.');await load()}catch(x){toast(x.message,true)}};
+$('export').onclick=async()=>{try{
+ const [s,m,a,l]=await Promise.all(['students','memorization','attendance','level_history'].map(t=>all(t+'?select=*&order=id'))),key=new Map(s.map(x=>[x.id,x.legacy_id])),k=x=>key.get(x.student_id);
+ const d={exported:new Date().toISOString(),students:s.map(x=>({...x,id:key.get(x.id),number:x.id,guardianPhone:x.guardian_phone})),memorization:m.map(x=>({student:k(x),date:x.date,surah:x.surah,from:x.from_ayah,to:x.to_ayah,newMem:x.new_mem,review:x.review,rating:x.rating,notes:x.notes})),attendance:a.map(x=>({student:k(x),date:x.date,status:x.status,notes:x.notes})),levelHistory:l.map(x=>({student:k(x),date:x.date,level:x.level,notes:x.notes}))};
+ const h=document.createElement('a');h.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));h.download='fatima-center-'+today()+'.json';h.click();setTimeout(()=>URL.revokeObjectURL(h.href),5000);toast('تم تجهيز النسخة الاحتياطية.')}catch(e){toast(e.message,true)}};
+const quiet=()=>{if(me&&ses&&document.visibilityState==='visible')load().catch(()=>{})};
+document.addEventListener('visibilitychange',quiet);setInterval(quiet,60000);
+try{['fatima_center_github_v1','fatima_center_github_v1_pending'].forEach(k=>localStorage.removeItem(k));ses=JSON.parse(localStorage.getItem(SK)||'null')}catch(_){}
+const setup=new URLSearchParams(location.hash.slice(1)).get('setup');
+if(setup)view('setupView');else if(ses)start();else view('loginView');
 </script>
 </body></html>
